@@ -327,7 +327,9 @@ export class PriceService implements IPriceUpdateable, IVatUpdateable {
                     delivery:
                         delivery?.source === 'category-average'
                             ? 'XLSX логистики и история направлений категории'
-                            : 'XLSX логистики и история направлений',
+                            : delivery?.source === 'cabinet-average'
+                              ? 'XLSX логистики и история направлений всего кабинета'
+                              : 'XLSX логистики и история направлений',
                     firstMile: 'API Ozon',
                     lastMile: 'API Ozon',
                     acquiring: 'API Ozon',

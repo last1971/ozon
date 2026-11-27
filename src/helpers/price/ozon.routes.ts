@@ -96,5 +96,7 @@ export function selectOzonRoutes(
     if (own?.units >= minUnits) return own;
     const type = typeId == null ? null : find('type', String(typeId));
     if (type?.units >= minUnits) return type;
-    return null; // Другие категории кабинета не подставляются вместо своей.
+    // Без своих продаж и продаж категории товар иначе не пересчитывается вовсе (27.11.2026: 67 товаров).
+    const cabinet = find('cabinet', 'all');
+    return cabinet?.units >= minUnits ? cabinet : null;
 }

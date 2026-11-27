@@ -164,6 +164,7 @@ it('средняя своей категории использует те же 
     expect(result.every((b) => b.source === ('category-average' as any))).toBe(true);
     expect(result[0].warning).toBe('Использована средняя доставка по категории');
 });
-it('история всего кабинета не подменяет среднюю категории', () => {
-    expect(() => quote(rows, { ...directions, scope: 'cabinet', key: 'all' })).toThrow('категории');
+it('история всего кабинета — средняя по кабинету с предупреждением', () => {
+    const result = quote(rows, { ...directions, scope: 'cabinet', key: 'all' });
+    expect(result.every((b) => b.source === 'cabinet-average' && b.warning === 'Использована средняя доставка по кабинету')).toBe(true);
 });

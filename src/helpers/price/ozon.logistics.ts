@@ -5,7 +5,7 @@ import type { RouteBucket, WeightedCluster } from './ozon.routes';
 
 export interface LogisticsCostBand extends PriceBand {
     amount: number;
-    source: 'tariff' | 'tariff-default' | 'category-average';
+    source: 'tariff' | 'tariff-default' | 'category-average' | 'cabinet-average';
     warning?: string;
 }
 export function priceInBand(price: number, band: PriceBand): boolean {
@@ -26,8 +26,8 @@ export function weightedOzonLogistics(
 ): LogisticsCostBand[] {
     if (!tariffs.loaded || !tariffs.rows.length)
         throw new PricingDataError('Нет загруженного тарифа доставки для объёма товара');
-    if (!directions || !['offer', 'type'].includes(directions.scope))
-        throw new PricingDataError('Нет истории направлений товара или его категории');
+    if (!directions || !['offer', 'type', 'cabinet'].includes(directions.scope))
+        throw new PricingDataError('Нет истории направлений товара, его категории и кабинета');
     if (!origins.length) throw new PricingDataError('Нет кластера склада с доступным остатком для расчёта доставки');
     const bands = [...new Map(tariffs.rows.map((r) => [bandKey(r.band), r.band])).values()].sort(
         (a, b) => a.min - b.min,
@@ -80,8 +80,16 @@ export function weightedOzonLogistics(
         return {
             ...band,
             amount: sum,
-            source: directions.scope === 'type' ? 'category-average' : usedDefault ? 'tariff-default' : 'tariff',
+            source:
+                directions.scope === 'type'
+                    ? 'category-average'
+                    : directions.scope === 'cabinet'
+                      ? 'cabinet-average'
+                      : usedDefault
+                        ? 'tariff-default'
+                        : 'tariff',
             ...(directions.scope === 'type' ? { warning: 'Использована средняя доставка по категории' } : {}),
+            ...(directions.scope === 'cabinet' ? { warning: 'Использована средняя доставка по кабинету' } : {}),
         };
     });
 }

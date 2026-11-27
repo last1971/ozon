@@ -57,10 +57,11 @@ describe('Распределение направлений', () => {
             ).units,
         ).toBe(1);
     });
-    it('при малой истории использует свой тип; без достаточной истории категории — null', () => {
+    it('при малой истории использует свой тип; без достаточной истории категории — средняя кабинета', () => {
         const snap = build([posting('a', '123-5', 2), posting('b', '124', 8), posting('c', '125', 20, 'Казань')]);
         expect(selectOzonRoutes(snap, 'fbs', '123-5', 1, 5).scope).toBe('type');
-        expect(selectOzonRoutes(snap, 'fbs', '123-5', 1, 15)).toBeNull();
+        expect(selectOzonRoutes(snap, 'fbs', '123-5', 1, 15)).toMatchObject({ scope: 'cabinet', units: 30 });
+        expect(selectOzonRoutes(snap, 'fbs', '123-5', 1, 31)).toBeNull();
         expect(selectOzonRoutes(snap, 'fbs', '124', 1, 8).scope).toBe('offer');
         expect(selectOzonRoutes(snap, 'fbo', '124', 1)).toBeNull();
     });
@@ -82,9 +83,11 @@ describe('Распределение направлений', () => {
     });
 });
 
-it('чужая категория и общая история кабинета не подставляются вместо своей категории', () => {
+it('своя категория важнее кабинета; без своих продаж и продаж категории — средняя по кабинету', () => {
     const snapshot = build([posting('other', '125', 10)]);
-    expect(selectOzonRoutes(snapshot, 'fbs', '123-5', 1)).toBeNull();
+    expect(selectOzonRoutes(snapshot, 'fbs', '123-5', 1)).toMatchObject({ scope: 'cabinet', units: 10 });
+    expect(selectOzonRoutes(snapshot, 'fbs', '123-5', 1, 11)).toBeNull();
+    expect(selectOzonRoutes(snapshot, 'fbo', '123-5', 1)).toBeNull();
 });
 
 it('средние категории FBS и FBO берутся из разных историй', () => {
