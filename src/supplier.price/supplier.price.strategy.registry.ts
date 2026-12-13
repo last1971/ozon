@@ -30,6 +30,7 @@ export class SupplierPriceStrategyRegistry {
     constructor(compelMarkup: CompelMarkup, ruelectronicsMarkup: RuelectronicsMarkup, unisvsMarkup: UnisvsMarkup, promelecMarkup: PromelecMarkup) {
         this.strategies = new Map<string, SupplierPriceStrategies>([
             ['promelec', { currency: new RubAsIsCurrency(), delivery: new PromelecDeliveryCost(), markup: promelecMarkup }],
+            ['platan', { currency: new RubAsIsCurrency(), delivery: new CompelDeliveryCost(), markup: compelMarkup }],
             [
                 'compel',
                 {

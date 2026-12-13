@@ -91,6 +91,19 @@ describe('SupplierPriceService (цепочка цен поставщиков)', 
         expect(p.old_price).toBe(p.min_price);
     });
 
+    it('Платан использует розницу и ступени Компэла на рублёвую закупку', async () => {
+        const quote = { code: '455885495', currency: 'RUB', price: 1.22, multiple: 1,
+            tiers: [{ quantity: 200, price: 1.22 }, { quantity: 2000, price: 0.72 }] };
+        const { prices, errors } = await service.calculate({
+            rates: {},
+            items: ['compel', 'platan'].map((supplier) => ({ ...quote, supplier })),
+        });
+        expect(errors).toEqual([]);
+        expect(prices).toHaveLength(2);
+        expect(prices[1]).toEqual({ ...prices[0], supplier: 'platan' });
+        expect(prices[1].tiers).toEqual(expect.arrayContaining([expect.objectContaining({ quantity: 200 })]));
+    });
+
     it('Promelec: закупка в рублях без конвертации, отдельная наценка 4/8/15 и страховка 10 ₽', async () => {
         const { prices, errors } = await service.calculate({ rates: {}, items: [{ supplier: 'promelec', code: '350979', price: 493.7, currency: 'RUB' }] });
         expect(errors).toEqual([]);
