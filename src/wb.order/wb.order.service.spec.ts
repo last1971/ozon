@@ -1138,7 +1138,7 @@ describe('WbOrderService', () => {
                 status: 2,
                 status_ex: 10,
                 srid: 'sr-NEMATCH',
-                order_dt: '2026-08-01T10:00:00',
+                order_dt: DateTime.now().minus({ days: 1 }).toISO(),
             };
             const run = async () => {
                 getClaims
