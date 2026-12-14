@@ -1655,13 +1655,15 @@ export class Trade2006InvoiceService extends WithTransactions(class {}) implemen
                 // Висяк выведенный: STATUS=6 нашей продажей (RETIRE_REASON=1) на
                 // счёте-доноре («отмена» в PRIM) — товар вернулся и уехал заново,
                 // а код никто не оживил.
-                'AND ((m.STATUS = 5 AND (s.SCODE IS NULL OR s.STATUS NOT IN (3, 4) OR (s.STATUS = 4 AND s.DATA < ?))) ' +
+                'AND ((m.STATUS = 5 AND (s.SCODE IS NULL OR s.STATUS NOT IN (3, 4) OR (s.STATUS = 4 AND s.DATA < ?)) ' +
+                // Только явная отметка о другом владельце. Прочие причины пропуска требуют проверки.
+                "AND (m.CHZ_SKIP_AT IS NULL OR COALESCE(m.CHZ_SKIP_TEXT, '') NOT STARTING WITH ?)) " +
                 'OR (m.STATUS = 6 AND m.RETIRE_REASON = 1 AND s.PRIM CONTAINING ?)) ' +
                 'AND (s.DATA IS NULL OR s.DATA < ?) ' +
                 'ORDER BY s.DATA',
             // Литерал пометки не пишем: единая точка правды — MP_ORDER_CANCELLATION_SUFFIX.
             // CONTAINING по « отмена» ловит и « отмена FBO» — так и задумано, это счёт-донор.
-            [pickedEdge, MP_ORDER_CANCELLATION_SUFFIX.REGULAR.trim(), edge],
+            [pickedEdge, 'Честный знак: код принадлежит другому участнику', MP_ORDER_CANCELLATION_SUFFIX.REGULAR.trim(), edge],
             !transaction,
         );
         return rows.map((r) => ({

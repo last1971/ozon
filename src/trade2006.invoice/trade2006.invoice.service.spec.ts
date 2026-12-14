@@ -1287,11 +1287,13 @@ describe('Trade2006InvoiceService', () => {
             expect(sql).toContain(
                 'm.STATUS = 5 AND (s.SCODE IS NULL OR s.STATUS NOT IN (3, 4) OR (s.STATUS = 4 AND s.DATA < ?))',
             );
+            expect(sql).toContain("m.CHZ_SKIP_AT IS NULL OR COALESCE(m.CHZ_SKIP_TEXT, '') NOT STARTING WITH ?");
             // Зеркальный висяк: выведенный нашей продажей код на счёте-доноре.
             expect(sql).toContain('m.STATUS = 6 AND m.RETIRE_REASON = 1 AND s.PRIM CONTAINING ?');
             expect(query.mock.calls[0][1][0]).toBeInstanceOf(Date);
-            expect(query.mock.calls[0][1][1]).toBe('отмена');
-            expect(query.mock.calls[0][1][2]).toBeInstanceOf(Date);
+            expect(query.mock.calls[0][1][1]).toBe('Честный знак: код принадлежит другому участнику');
+            expect(query.mock.calls[0][1][2]).toBe('отмена');
+            expect(query.mock.calls[0][1][3]).toBeInstanceOf(Date);
         });
 
         it('findStuckMarkCodes — MARK_CODES_ENABLED=false → [] без запроса', async () => {
