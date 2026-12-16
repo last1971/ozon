@@ -1,3 +1,4 @@
+import { logRepeated } from '../helpers/log-repeated';
 import { PricingDataError } from '../helpers/price/pricing-error';
 import { pricingWarning } from '../helpers/price/pricing-warnings';
 import { Inject, Injectable, Logger } from '@nestjs/common';
@@ -79,7 +80,7 @@ export class OzonLogisticsService {
     }
 
     private warn(message: string, offer: string) {
-        pricingWarning(message, offer, (text) => this.logger.warn(text));
+        pricingWarning(message, offer, () => logRepeated(this.logger, message, offer, 'warn'));
     }
 
     async quote(product: ProductPriceDto, info: ProductInfoDto) {
@@ -130,7 +131,11 @@ export class OzonLogisticsService {
                                 return analyticsFboOrigins(sku, await this.products.fboAnalyticsStocks(sku));
                             });
                         } catch (analyticsError) {
-                            this.warn(`Не удалось уточнить распределение FBO через analytics/stocks (${analyticsError.message}), используем приблизительные данные`, info.sku);
+                            pricingWarning(
+                                `Не удалось уточнить распределение FBO через analytics/stocks (${analyticsError.message}), используем приблизительные данные`,
+                                info.sku,
+                                (text) => this.logger.warn(text),
+                            );
                         }
                     }
                     if (!origins.length)

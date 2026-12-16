@@ -1,3 +1,4 @@
+import { logRepeated } from '../helpers/log-repeated';
 import { withJobExecution } from './job.execution';
 import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'crypto';
@@ -70,6 +71,14 @@ export class JobService {
     private readonly promises = new Map<string, Promise<JobStateDto>>();
     private readonly active = new Map<string, ActiveJob>();
 
+    private logFinished(state: JobStateDto, periodic: boolean): void {
+        if (periodic && state.status === 'done') {
+            logRepeated(this.logger, `[job] done ${state.kind}`, state.id);
+            return;
+        }
+        this.logger.log(`[job] ${state.status} ${state.kind} ${state.id}${state.error ? `: ${state.error}` : ''}`);
+    }
+
     run<T extends IJobContext, R>(opts: JobRunOptions<T, R>): JobStateDto {
         this.cleanup();
         const same = this.findRunning(opts.kind, opts.params);
@@ -87,7 +96,8 @@ export class JobService {
         if (opts.measure) state.progress.metrics = { phaseMs: {}, operations: {} };
         const weighted = this.weightedProgress(opts.commands, state);
         this.states.set(state.id, state);
-        this.logger.log(`[job] start ${state.kind} ${state.id} ${JSON.stringify(state.params)}`);
+        const periodic = /^(incoming-prices|loss-price-update|ozon-promo-sweep|wb-min-price-guard)(:|$)/.test(state.kind);
+        if (!periodic) this.logger.log(`[job] start ${state.kind} ${state.id}`);
 
         const chain = new CommandChainAsync<T>(opts.commands.map((c, i) => this.withPhase(c, weighted, i)));
         const promise = new Promise<JobStateDto>((resolve) => {
@@ -97,9 +107,7 @@ export class JobService {
                 this.active.delete(state.id);
                 apply();
                 state.finishedAt = new Date().toISOString();
-                this.logger.log(
-                    `[job] ${state.status} ${state.kind} ${state.id}${state.error ? `: ${state.error}` : ''}`,
-                );
+                this.logFinished(state, periodic);
                 resolve(state);
             };
             const fail = (error: string) =>

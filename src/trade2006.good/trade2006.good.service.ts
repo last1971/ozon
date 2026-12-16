@@ -1,3 +1,4 @@
+import { logRepeated } from '../helpers/log-repeated';
 import { setJobActivity } from '../job/job.execution';
 import { IJobContext } from '../interfaces/i.job.context';
 import { notifyPricingInputs } from '../helpers/price/pricing-inputs-changed';
@@ -599,7 +600,7 @@ export class Trade2006GoodService extends WithTransactions(class {}) implements 
             const base = this.priceCalculationHelper.getPriceBase(product, goods, [effectivePercent], known?.prices);
             const incoming_price = base.incoming_price;
             if (!(incoming_price > 0)) {
-                this.logger.warn(`${sku}: цену не считали — нет базы или свободного остатка`);
+                logRepeated(this.logger, 'Не рассчитана цена без базы или свободного остатка', sku, 'warn');
                 continue;
             }
             const adv_perc = dto?.adv_perc ?? percent.adv_perc;
@@ -853,7 +854,8 @@ export class Trade2006GoodService extends WithTransactions(class {}) implements 
                 if (!(incoming_price > 0)) {
                     const reason = base.skipReason ?? 'no-base';
                     skipped.push({ offer_id: product.getSku(), reason });
-                    if (reason === 'no-base') this.logger.warn(`${product.getSku()}: цену не считали — нет базы`);
+                    if (reason === 'no-base')
+                        logRepeated(this.logger, 'Нет базы для расчёта цены', product.getSku(), 'warn');
                 } else {
                     const gCode = goodCode({ offer_id: product.getSku() });
                     const gCoeff = goodQuantityCoeff({ offer_id: product.getSku() });

@@ -57,9 +57,16 @@ export class Trade2006IncomingService {
         try {
             const ctx = await this.chain().execute({ settledMinutes, prihods: [], skus: [] });
             if (ctx.prihods.length) {
-                this.logger.log(
-                    `[incoming] приходов ${ctx.prihods.length} (${ctx.prihods.map((p) => p.np).join(', ')}), товаров ${ctx.skus.length}; завершено ${ctx.completed?.length ?? 0}, ожидают ${ctx.pending?.length ?? 0}`,
-                );
+                const pending = ctx.pending ?? [];
+                const summary = `[incoming] приходов ${ctx.prihods.length}, товаров ${ctx.skus.length}, завершено ${ctx.completed?.length ?? 0}, ожидают ${pending.length}`;
+                if (pending.length) {
+                    // Полный список причин по каждому документу остаётся в MP_EVENT и результате обработки.
+                    const examples = pending.slice(0, 3).map(({ np, reasons }) => {
+                        const first = reasons[0].slice(0, 120).replace(/\s+/g, ' ');
+                        return `№${np} (${reasons.length}) ${first}`;
+                    });
+                    this.logger.warn(`${summary}. Примеры: ${examples.join(' | ')}`);
+                } else this.logger.log(summary);
             }
             return ctx;
         } catch (e) {

@@ -1,3 +1,4 @@
+import { logRepeated } from '../helpers/log-repeated';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ProductService } from '../product/product.service';
 import { YandexOfferService } from '../yandex.offer/yandex.offer.service';
@@ -343,7 +344,8 @@ export class ExtraGoodService implements OnApplicationBootstrap {
     @OnEvent('counts.changed', { async: true })
     async countsChanged(goods: GoodDto[]): Promise<void> {
         await this.skuListsReady;
-        this.logger.log(`SKUs changed: ${goods.map((good) => good.code).join(', ')}`);
+        const sample = goods.slice(0, 3).map((g) => g.code).join(', ');
+        logRepeated(this.logger, 'Изменились остатки', `${goods.length} SKU, первые коды ${sample}`);
 
         await this.goodsCountProcessor.processGoodsCountChanges(this.services, goods);
     }

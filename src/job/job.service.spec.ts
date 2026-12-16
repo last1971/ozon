@@ -51,6 +51,30 @@ describe('JobService', () => {
         expect(done.finishedAt).toBeDefined();
     });
 
+    it('сворачивает успешные фоновые задания, но сразу сообщает о сбое без списка товаров', async () => {
+        const log = jest.spyOn(jobs['logger'], 'log').mockImplementation(() => {});
+        const error = jest.spyOn(jobs['logger'], 'error').mockImplementation(() => {});
+        const run = (step: IJobCommand<Ctx>) => {
+            const job = jobs.run({
+                kind: 'incoming-prices:ozon',
+                params: { offers: ['private-offer'] },
+                commands: [step],
+                context: ctx(),
+                result: (c) => c.log,
+            });
+            return jobs.whenDone(job.id);
+        };
+        await run(cmd('a'));
+        await run(cmd('b'));
+        expect(log).toHaveBeenCalledTimes(1);
+        expect(JSON.stringify(log.mock.calls)).not.toContain('private-offer');
+        const failed = await run(cmd('c', 'ошибка', async () => {
+            throw new Error('недоступно');
+        }));
+        expect(failed.status).toBe('failed');
+        expect(error).toHaveBeenCalledWith(expect.stringContaining(failed.id), expect.stringContaining('недоступно'));
+    });
+
     it('исключение в команде → failed с текстом, процесс не падает, следующая команда не идёт', async () => {
         const state = jobs.run({
             kind: 'k',

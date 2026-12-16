@@ -1,3 +1,4 @@
+import { logRepeated } from '../helpers/log-repeated';
 import { addJobMetric, measureJobOperation } from '../job/job.execution';
 import { RateLimitRetryPolicy } from '../helpers/rate-limit.retry.policy';
 import { waitRateLimit } from '../helpers/decorators/rate-limit.decorator';
@@ -45,7 +46,7 @@ export class OzonApiService {
                 const wait = this.retryPolicy.decide(error.response, attempt);
                 if (wait === null)
                     return this.handleApiError(error, ozon.URL + name, httpMethod.toUpperCase(), options, headers);
-                this.logger.warn(`Ozon: лимит ${name}, повтор через ${wait / 1000} с`);
+                logRepeated(this.logger, `Лимит Ozon ${name}`, `повтор через ${wait / 1000} с`, 'warn');
                 await measureJobOperation(
                     'apiRetryWaitMs',
                     () => new Promise<void>((resolve) => setTimeout(resolve, wait)),

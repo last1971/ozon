@@ -272,6 +272,7 @@ it('при отсутствии своей истории берёт средн�
         revision: 'v1',
         rows: [...m.rows, ...m.rows.map((r) => ({ ...r, destination: 'Казань', amount: r.amount * 2 }))],
     });
+    const output = jest.spyOn(m.service['logger'], 'warn').mockImplementation(() => {});
     const warning = jest.spyOn(m.service as any, 'warn');
     const result = await m.service.quote(m.product, m.info);
     expect(result.fbs.bands.map((b) => b.amount)).toEqual([25, 125]);
@@ -281,6 +282,8 @@ it('при отсутствии своей истории берёт средн�
         warning: 'Использована средняя доставка по категории',
     });
     expect(warning).toHaveBeenCalledWith('Использована средняя доставка по категории', '123-5/fbs');
+    await m.service.quote(m.product, m.info);
+    expect(output).toHaveBeenCalledTimes(1);
 });
 it('без своей истории и категории не выдаёт min/max API за доставку', async () => {
     const m = make();

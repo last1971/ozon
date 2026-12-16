@@ -1,3 +1,4 @@
+import { logRepeated } from '../helpers/log-repeated';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { IInvoice } from '../interfaces/IInvoice';
 import { FIREBIRD } from '../firebird/firebird.module';
@@ -532,7 +533,7 @@ export class Trade2006InvoiceService extends WithTransactions(class {}) implemen
                 [invoice.id],
                 !t,
             );
-            this.logger.log(`Order ${invoice.remark} has been pickuped`);
+            logRepeated(this.logger, 'Подбор заказа', String(invoice.remark));
         }
     }
 
@@ -551,7 +552,11 @@ export class Trade2006InvoiceService extends WithTransactions(class {}) implemen
         posting: PostingDto,
         t: FirebirdTransaction = null,
     ): Promise<InvoiceDto> {
-        this.logger.log(`Create order ${posting.posting_number} with ${posting.products.length} lines for ${buyerId}`);
+        logRepeated(
+            this.logger,
+            'Создание счёта по отправлению',
+            `${posting.posting_number}, строк ${posting.products.length}`,
+        );
         const invoice = await this.create(
             {
                 buyerId,

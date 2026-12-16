@@ -232,27 +232,9 @@ export class PostingService implements IOrderable, ISuppliable, IMarkSubmittable
         apiErrors: number,
         fresh: Set<string>,
     ): Promise<void> {
+        // Ошибки API с конкретным статусом уже записаны в цикле опроса.
+        if (!fresh.size) return;
         const all = found.flatMap((f) => f.postings);
-        if (!all.length) {
-            this.logger.log(
-                `наблюдение (окно ${PostingService.WIDE_WINDOW_DAYS} дн, смена статуса за ` +
-                    `${PostingService.LCSD_OVERLAP_DAYS} дн): пусто, ошибок API ${apiErrors}`,
-            );
-            return;
-        }
-
-        // Состав счетов читаем только под новые события — в устоявшемся прогоне их ноль.
-        if (!fresh.size) {
-            // Пять строк каждые пять минут (1440 в сутки) при нулевом действии — шум,
-            // в котором тонут настоящие события. Пульс оставляем, простыню сворачиваем в строку.
-            const parts = found.map(({ status, postings }) => {
-                const tail = postings.filter((p) => DateTime.fromJSDate(new Date(p.in_process_at as any)) < actionEdge);
-                return `${status} ${postings.length}/${tail.length}`;
-            });
-            this.logger.log(`наблюдение: новых нет; всего/из хвоста — ${parts.join(', ')}; ошибок API ${apiErrors}`);
-            return;
-        }
-
         const invoices = await this.invoiceService.getByPostingNumbers(all.map((p) => p.posting_number));
         const byRemark = new Map(invoices.map((invoice) => [(invoice.remark ?? '').trim(), invoice]));
         const marks = await this.countMarksByScode(invoices);
@@ -262,10 +244,6 @@ export class PostingService implements IOrderable, ISuppliable, IMarkSubmittable
             // fromJSDate(new Date(...)) переваривает оба.
             const tail = postings.filter((p) => DateTime.fromJSDate(new Date(p.in_process_at as any)) < actionEdge);
             const freshHere = postings.filter((p) => fresh.has(`${status}/${p.posting_number}`));
-            this.logger.log(
-                `наблюдение ${status}: всего ${postings.length}, в рабочем окне ` +
-                    `${postings.length - tail.length}, из хвоста ${tail.length}, новых ${freshHere.length}`,
-            );
             for (const posting of freshHere) {
                 const invoice = byRemark.get(posting.posting_number);
                 this.logger.log(
@@ -277,7 +255,7 @@ export class PostingService implements IOrderable, ISuppliable, IMarkSubmittable
                 );
             }
         }
-        this.logger.log(`наблюдение: ошибок API ${apiErrors}`);
+        if (apiErrors) this.logger.warn(`наблюдение: ошибок API ${apiErrors}`);
     }
 
     /** Сколько кодов привязано к каждому найденному счёту — одним чтением на весь прогон. */

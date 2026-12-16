@@ -147,6 +147,31 @@ describe('Trade2006IncomingService (очередь приходов)', () => {
         expect(events.emit).not.toHaveBeenCalled();
     });
 
+    it('одна короткая запись на проход, все причины каждого прихода остаются в MP_EVENT', async () => {
+        const warn = jest.spyOn(service['logger'], 'warn').mockImplementation(() => {});
+        const rows = Array.from({ length: 10 }, (_, i) => ({ NP: String(i + 1), GOODSCODE: 560000 + i }));
+        journal.listUnhandledRows.mockResolvedValueOnce(rows.map(({ NP }) => ({ extId: NP, firstSeen: new Date() })));
+        query.mockResolvedValueOnce(rows);
+        const error = 'ошибка\n' + 'x'.repeat(2000);
+        chainExecute.mockResolvedValueOnce({
+            incomingFailures: rows.flatMap(({ GOODSCODE }) =>
+                ['ozon', 'wb'].map((source) => ({ service: source, offerId: String(GOODSCODE), error })),
+            ),
+        });
+        const ctx = await service.run();
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0][0]).toContain('ожидают 10');
+        expect(warn.mock.calls[0][0].length).toBeLessThan(550);
+        expect(warn.mock.calls[0][0]).not.toContain('\n');
+        expect(ctx.pending).toHaveLength(10);
+        expect(journal.finishVersion).toHaveBeenCalledTimes(10);
+        for (const [, , payload, handled] of journal.finishVersion.mock.calls) {
+            expect(handled).toBe(false);
+            expect(payload.incoming.pending).toHaveLength(2);
+            expect(payload.incoming.pending[1]).toContain(error);
+        }
+    });
+
     it('ручной запуск берёт очередь без ожидания тишины', async () => {
         await service.manualCheck();
         expect(journal.listUnhandledRows).toHaveBeenCalledWith('TRADE', 'INCOMING', 'pending', null, 0);

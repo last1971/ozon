@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ICommandAsync } from '../../interfaces/i.command.acync';
 import { MpEventService } from '../../mp-event/mp-event.service';
 import { goodCode } from '../../helpers/product/product.helpers';
@@ -8,7 +8,6 @@ import { INCOMING_KIND, INCOMING_PENDING, TRADE_SERVICE } from '../incoming.cons
 /** Закрываем только подтверждённую версию; остаток работы хранится в существующем MP_EVENT. */
 @Injectable()
 export class MarkIncomingHandledCommand implements ICommandAsync<IncomingContext> {
-    private readonly logger = new Logger(MarkIncomingHandledCommand.name);
     constructor(private readonly journal: MpEventService) {}
     async execute(ctx: IncomingContext): Promise<IncomingContext> {
         ctx.completed = [];
@@ -42,7 +41,6 @@ export class MarkIncomingHandledCommand implements ICommandAsync<IncomingContext
             if (!saved) reasons.push('Приход изменился во время обработки; требуется новый проход');
             if (reasons.length) {
                 ctx.pending.push({ np: prihod.np, reasons });
-                this.logger.warn(`Приход ${prihod.np} оставлен в очереди: ${reasons.join('; ')}`);
             } else ctx.completed.push(prihod.np);
         }
         return ctx;

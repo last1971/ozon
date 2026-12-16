@@ -1,3 +1,4 @@
+import { logRepeated } from '../../log-repeated';
 import { Injectable, Logger } from '@nestjs/common';
 import { ICommandAsync } from '../../../interfaces/i.command.acync';
 import { IGoodsCountContext } from './i.goods.count.context';
@@ -11,7 +12,7 @@ export class PushCountsCommand implements ICommandAsync<IGoodsCountContext> {
         if (context.counts.size === 0) return { ...context, updated: 0 };
 
         const updated = await context.service.updateGoodCounts(context.counts);
-        this.logger.log(`Updated ${updated} SKUs in ${context.serviceKey}`);
+        logRepeated(this.logger, `Отправка остатков на ${context.serviceKey}`, `${updated} SKU`);
 
         return { ...context, updated };
     }
